@@ -1,7 +1,7 @@
 import type { EntityToGroup } from '@payloadcms/ui/shared'
 import type { ServerProps } from 'payload'
 
-import { Logout } from '@payloadcms/ui'
+import { GearIcon, Logout, Popup } from '@payloadcms/ui'
 import { RenderServerComponent } from '@payloadcms/ui/elements/RenderServerComponent'
 import { EntityType, groupNavItems } from '@payloadcms/ui/shared'
 
@@ -39,18 +39,16 @@ const Nav = (props: NavProps) => {
   } = props
   const {
     admin: {
-      components: { afterNavLinks, beforeNav, beforeNavLinks, logout },
+      components: { afterNav, afterNavLinks, beforeNav, beforeNavLinks, logout, settingsMenu },
     },
     collections,
     globals,
   } = payload.config
-  const LogoutComponent = RenderServerComponent({
+  const componentProps = {
     clientProps: {
       documentSubViewType,
       viewType,
     },
-    Component: logout?.Button,
-    Fallback: Logout,
     importMap: payload.importMap,
     serverProps: {
       i18n,
@@ -61,7 +59,7 @@ const Nav = (props: NavProps) => {
       searchParams,
       user,
     },
-  })
+  }
 
   const groups = groupNavItems(
     [
@@ -120,64 +118,31 @@ const Nav = (props: NavProps) => {
 
   return (
     <NavWrapper baseClass={baseClass}>
-      {RenderServerComponent({
-        clientProps: {
-          documentSubViewType,
-          viewType,
-        },
-        Component: beforeNav,
-        importMap: payload.importMap,
-        serverProps: {
-          i18n,
-          locale,
-          params,
-          payload,
-          permissions,
-          searchParams,
-          user,
-        },
-      })}
-      {RenderServerComponent({
-        clientProps: {
-          documentSubViewType,
-          viewType,
-        },
-        Component: beforeNavLinks,
-        importMap: payload.importMap,
-        serverProps: {
-          i18n,
-          locale,
-          params,
-          payload,
-          permissions,
-          searchParams,
-          user,
-        },
-      })}
+      {RenderServerComponent({ ...componentProps, Component: beforeNav })}
+      {RenderServerComponent({ ...componentProps, Component: beforeNavLinks })}
       <NavClient
         animations={animations}
         groups={groups}
         groupsConfig={groupsConfig}
         itemsConfig={mergedItemsConfig}
       />
-      {RenderServerComponent({
-        clientProps: {
-          documentSubViewType,
-          viewType,
-        },
-        Component: afterNavLinks,
-        importMap: payload.importMap,
-        serverProps: {
-          i18n,
-          locale,
-          params,
-          payload,
-          permissions,
-          searchParams,
-          user,
-        },
-      })}
-      <div className={`${baseClass}__controls`}>{LogoutComponent}</div>
+      {RenderServerComponent({ ...componentProps, Component: afterNavLinks })}
+      <div className={`${baseClass}__controls`}>
+        {!!settingsMenu?.length && (
+          <Popup
+            button={<GearIcon ariaLabel={i18n.t('general:menu')} />}
+            className="settings-menu-button"
+            horizontalAlign="left"
+            id="settings-menu"
+            size="small"
+            verticalAlign="bottom"
+          >
+            {RenderServerComponent({ ...componentProps, Component: settingsMenu })}
+          </Popup>
+        )}
+        {RenderServerComponent({ ...componentProps, Component: logout?.Button, Fallback: Logout })}
+      </div>
+      {RenderServerComponent({ ...componentProps, Component: afterNav })}
     </NavWrapper>
   )
 }

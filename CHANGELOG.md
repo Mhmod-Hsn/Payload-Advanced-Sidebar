@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Render Payload’s `admin.components.beforeNav` slot so the multi-tenant plugin’s tenant selector appears above the sidebar links.
+- Render custom components registered in `afterNav` and restore the gear menu for `settingsMenu` items.
 
 ## [1.2.0]
 
