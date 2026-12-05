@@ -39,7 +39,7 @@ const Nav = (props: NavProps) => {
   } = props
   const {
     admin: {
-      components: { afterNavLinks, beforeNavLinks, logout },
+      components: { afterNavLinks, beforeNav, beforeNavLinks, logout },
     },
     collections,
     globals,
@@ -120,6 +120,23 @@ const Nav = (props: NavProps) => {
 
   return (
     <NavWrapper baseClass={baseClass}>
+      {RenderServerComponent({
+        clientProps: {
+          documentSubViewType,
+          viewType,
+        },
+        Component: beforeNav,
+        importMap: payload.importMap,
+        serverProps: {
+          i18n,
+          locale,
+          params,
+          payload,
+          permissions,
+          searchParams,
+          user,
+        },
+      })}
       {RenderServerComponent({
         clientProps: {
           documentSubViewType,

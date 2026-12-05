@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-05
+
+### Fixed
+- Render Payload’s `admin.components.beforeNav` slot so the multi-tenant plugin’s tenant selector appears above the sidebar links.
+
+## [1.2.0]
+
 ### Added
 - `navLinks` configuration array to support custom navigation groups and custom links, enabling sidebar links to custom Admin UI views or external sites.
 
