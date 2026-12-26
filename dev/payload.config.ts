@@ -3,8 +3,9 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import path from 'path'
 import { buildConfig } from 'payload'
+import { payloadAdminUIThemes } from 'payload-admin-ui-themes'
+import { lightCreamTheme } from 'payload-admin-ui-themes/themes/light-cream'
 import { advancedSidebarPlugin } from 'payload-advanced-sidebar'
-import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
 import { devUser } from './helpers/credentials'
@@ -93,6 +94,11 @@ const buildConfigWithMemoryDB = async () => {
       await seed(payload)
     },
     plugins: [
+      payloadAdminUIThemes({
+        defaultTheme: 'light-cream',
+        density: { defaultDensity: 'comfortable' },
+        themes: [{ id: 'payload', label: 'Payload Default' }, lightCreamTheme],
+      }),
       advancedSidebarPlugin({
         groups: {
           Analytics: {
@@ -144,7 +150,6 @@ const buildConfigWithMemoryDB = async () => {
       }),
     ],
     secret: process.env.PAYLOAD_SECRET || 'test-secret_key',
-    sharp,
     typescript: {
       outputFile: path.resolve(dirname, 'payload-types.ts'),
     },

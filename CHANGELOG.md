@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0-beta.1] - Prepared for testing
+
+- **Breaking** — Requires Payload 4.0.0-beta.15 and its matching UI and translation packages. Keep 1.x for Payload 3.
+- Integrates grouped links into the Collections tab alongside custom tabs, saved tab selection, the user menu and settings.
+- Uses Payload’s router adapter for pathname tracking. Existing icon and link options remain available.
+- Adapts row spacing, icons, typography and selected colors to the admin theme and density. The demo includes live controls in the account menu.
+- Replaces sample plugin tests with sidebar configuration, navigation and browser checks.
+
 ## [1.3.0] - 2026-12-05
 
 ### Fixed

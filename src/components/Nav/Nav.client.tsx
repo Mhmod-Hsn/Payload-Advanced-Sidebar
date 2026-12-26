@@ -1,25 +1,22 @@
 'use client'
 
-import type { NavGroupType } from '@payloadcms/ui/shared'
-
 import { getTranslation } from '@payloadcms/translations'
-import { Link, useConfig, useTranslation } from '@payloadcms/ui'
-import { EntityType, formatAdminURL } from '@payloadcms/ui/shared'
-import { ChevronDown, ChevronRight, Home } from 'lucide-react'
-import { usePathname } from 'next/navigation'
+import { Link, useConfig, usePathname, useTranslation } from '@payloadcms/ui'
+import { ChevronRight, Home } from 'lucide-react'
+import { EntityType, formatAdminURL } from 'payload/shared'
 import React, { useEffect, useState } from 'react'
 
+import type { SidebarGroup } from './nav-utils'
+
 import { getNavIcon } from './get-nav-icon'
-import { getActiveGroup, getSortedGroups } from './nav-utils'
+import { getSortedGroups } from './nav-utils'
 
 type NavProps = {
   animations?: boolean
-  groups: NavGroupType[]
+  groups: SidebarGroup[]
   groupsConfig?: Record<string, { icon?: string }>
   itemsConfig?: Record<string, { icon?: string }>
 }
-
-const baseClass = 'nav'
 
 let persistedOpenGroups: string[] = []
 
@@ -32,157 +29,94 @@ export const NavClient = ({ animations = true, groups, groupsConfig, itemsConfig
   } = useConfig()
   const { i18n } = useTranslation()
 
-  const activeGroupSlug = getActiveGroup(pathname, adminRoute)
   const sortedGroups = getSortedGroups(groups)
-
-  const [openGroups, setOpenGroups] = useState<string[]>(() => {
-    const initialGroups = [...persistedOpenGroups]
-    const activeNavGroup = sortedGroups.find((g) =>
-      g.entities.some((e) => e.slug === activeGroupSlug),
-    )
-
-    if (activeNavGroup && !initialGroups.includes(activeNavGroup.label)) {
-      initialGroups.push(activeNavGroup.label)
+  const hrefFor = ({ slug, type, path }: SidebarGroup['entities'][number]) => {
+    if (type === 'custom') {
+      if (!path.startsWith('/') || path === adminRoute || path.startsWith(adminRoute + '/')) {
+        return path
+      }
+      return formatAdminURL({ adminRoute, path: path as `/${string}` })
     }
+    return formatAdminURL({
+      adminRoute,
+      path: type === EntityType.collection ? `/collections/${slug}` : `/globals/${slug}`,
+    })
+  }
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
+  const activeLabel = sortedGroups.find((group) =>
+    group.entities.some((entity) => isActive(hrefFor(entity))),
+  )?.label
+  const [openGroups, setOpenGroups] = useState<string[]>(() => (activeLabel ? [activeLabel] : []))
 
-    return initialGroups
-  })
+  useEffect(() => {
+    setOpenGroups((previous) =>
+      Array.from(
+        new Set([...(activeLabel ? [activeLabel] : []), ...persistedOpenGroups, ...previous]),
+      ),
+    )
+  }, [activeLabel, pathname])
 
   useEffect(() => {
     persistedOpenGroups = openGroups
   }, [openGroups])
 
-  useEffect(() => {
-    const activeNavGroup = sortedGroups.find((g) =>
-      g.entities.some((e) => e.slug === activeGroupSlug),
+  const renderLink = (entity: SidebarGroup['entities'][number], nested: boolean) => {
+    const href = hrefFor(entity)
+    const Icon = getNavIcon(entity.slug, itemsConfig)
+    const link = (
+      <Link
+        aria-current={isActive(href) ? 'page' : undefined}
+        className="sidebar-action"
+        href={href}
+        key={entity.slug}
+      >
+        <span className="sidebar-icon">{Icon && <Icon size={nested ? 15 : 16} />}</span>
+        <span>{getTranslation(entity.label, i18n)}</span>
+      </Link>
     )
-    if (activeNavGroup && !openGroups.includes(activeNavGroup.label)) {
-      setOpenGroups((prev) => [...prev, activeNavGroup.label])
-    }
-  }, [activeGroupSlug, sortedGroups, openGroups])
-
-  const toggleGroup = (label: string) => {
-    setOpenGroups((prev) =>
-      prev.includes(label) ? prev.filter((g) => g !== label) : [...prev, label],
-    )
+    return nested ? link : <li key={entity.slug}>{link}</li>
   }
 
   return (
-    <div className="menu">
-      <li className="group">
+    <ul className="advanced-sidebar" data-animate={animations}>
+      <li>
         <Link
-          className={`${baseClass}__link group-toggle ${pathname === adminRoute ? 'active' : ''}`}
+          aria-current={pathname === adminRoute ? 'page' : undefined}
+          className="sidebar-action"
           href={adminRoute}
         >
           <Home size={16} />
-          {'Home'}
+          <span>Home</span>
         </Link>
       </li>
-      {sortedGroups.map(({ entities, label: groupLabel }: NavGroupType, key: number) => {
-        if (!groupLabel) {
-          return (
-            <React.Fragment key={key}>
-              {entities.map(({ slug, type, label, path }: any) => {
-                let href: null | string = null
-                if (type === EntityType.collection) {
-                  href = formatAdminURL({ adminRoute, path: `/collections/${slug}` })
-                } else if (type === EntityType.global) {
-                  href = formatAdminURL({ adminRoute, path: `/globals/${slug}` })
-                } else if (type === 'custom') {
-                  href =
-                    path.startsWith('/') && !path.startsWith(adminRoute)
-                      ? `${adminRoute}${path}`
-                      : path
-                }
-                const ItemIcon = getNavIcon(slug, itemsConfig)
-
-                return (
-                  <li className="group" key={slug}>
-                    <Link
-                      className={`${baseClass}__link group-toggle ${pathname === href ? 'active' : ''}`}
-                      href={href || ''}
-                    >
-                      {ItemIcon && <ItemIcon size={16} />}
-                      {getTranslation(label, i18n)}
-                    </Link>
-                  </li>
-                )
-              })}
-            </React.Fragment>
-          )
+      {sortedGroups.map(({ entities, label }) => {
+        if (!label) {
+          return entities.map((entity) => renderLink(entity, false))
         }
-
-        const Icon = getNavIcon(groupLabel, groupsConfig)
-        const isOpen = openGroups.includes(groupLabel)
-        const ChevronIcon = !animations && isOpen ? ChevronDown : ChevronRight
-
+        const Icon = getNavIcon(label, groupsConfig)
+        const open = openGroups.includes(label)
         return (
-          <li className="group" key={key}>
-            <div
-              className={`${baseClass}__link group-toggle`}
-              onClick={() => toggleGroup(groupLabel)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  toggleGroup(groupLabel)
-                }
-              }}
-              role="button"
-              style={{ cursor: 'pointer' }}
-              tabIndex={0}
+          <li key={label}>
+            <button
+              aria-expanded={open}
+              className="sidebar-action"
+              onClick={() =>
+                setOpenGroups((prev) =>
+                  prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label],
+                )
+              }
+              type="button"
             >
-              {Icon && <Icon size={16} />}
-              {getTranslation(groupLabel, i18n)}
-              <div className="group-chevron">
-                <ChevronIcon
-                  className={animations ? `chevron animated ${isOpen ? 'open' : ''}` : undefined}
-                  size={16}
-                />
-              </div>
-            </div>
-            <div
-              className={`sub-group-wrapper ${isOpen ? 'open' : ''} ${animations ? 'animated' : ''}`}
-            >
-              <div className="sub-group-inner">
-                {entities.map(({ slug, type, label, path }: any) => {
-                  let href: null | string = null
-                  if (type === EntityType.collection) {
-                    href = formatAdminURL({
-                      adminRoute,
-                      path: `/collections/${slug}`,
-                    })
-                  } else if (type === EntityType.global) {
-                    href = formatAdminURL({
-                      adminRoute,
-                      path: `/globals/${slug}`,
-                    })
-                  } else if (type === 'custom') {
-                    href =
-                      path.startsWith('/') && !path.startsWith(adminRoute)
-                        ? `${adminRoute}${path}`
-                        : path
-                  }
-                  const ItemIcon = getNavIcon(slug, itemsConfig)
-
-                  return (
-                    <Link
-                      className={`${baseClass}__link sub-group-list ${pathname === href ? 'active' : ''}`}
-                      href={href || ''}
-                      key={slug}
-                      tabIndex={isOpen ? 0 : -1}
-                    >
-                      <div style={{ alignItems: 'center', display: 'flex', gap: '6px' }}>
-                        {ItemIcon && <ItemIcon size={14} />}
-                        {getTranslation(label, i18n)}
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
+              <span className="sidebar-icon">{Icon && <Icon size={16} />}</span>
+              <span>{label}</span>
+              <ChevronRight className="sidebar-chevron" size={16} />
+            </button>
+            <div className="sidebar-children" inert={!open}>
+              <div>{entities.map((entity) => renderLink(entity, true))}</div>
             </div>
           </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

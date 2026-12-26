@@ -33,14 +33,14 @@ export default defineConfig({
   ],
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: 'http://localhost:3000',
+    baseURL: 'http://localhost:3167',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'cross-env PAYLOAD_MEMORY_DB=1 corepack pnpm dev',
-    reuseExistingServer: true,
-    url: 'http://localhost:3000/admin',
+    command: 'cross-env PAYLOAD_MEMORY_DB=1 pnpm dev --port 3167',
+    reuseExistingServer: false,
+    url: 'http://localhost:3167/admin',
   },
 })

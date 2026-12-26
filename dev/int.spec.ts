@@ -1,52 +1,29 @@
-import type { Payload } from 'payload'
+import type { Config } from 'payload'
 
-import config from '@payload-config'
-import { createPayloadRequest, getPayload } from 'payload'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { expect, test } from 'vitest'
 
-import { customEndpointHandler } from '../src/endpoints/customEndpointHandler.js'
+import { advancedSidebarPlugin } from '../src/index'
 
-let payload: Payload
-
-afterAll(async () => {
-  await payload.destroy()
+test('registers the sidebar alongside existing components and tabs', () => {
+  const sidebar = { tabs: [] }
+  const config = {
+    admin: { components: { beforeNav: ['fixture#Header'], sidebar } },
+  } as unknown as Config
+  const navLinks = [{ label: 'Help', path: '/help' }]
+  const result = advancedSidebarPlugin({ animations: false, navLinks })(config)
+  expect(result.admin?.components).toMatchObject({
+    beforeNav: ['fixture#Header'],
+    Nav: {
+      clientProps: { animations: false, navLinks },
+      path: 'payload-advanced-sidebar/rsc#NavWithGroups',
+    },
+    sidebar,
+  })
 })
 
-beforeAll(async () => {
-  payload = await getPayload({ config })
-})
-
-describe('Plugin integration tests', () => {
-  test('should query custom endpoint added by plugin', async () => {
-    const request = new Request('http://localhost:3000/api/my-plugin-endpoint', {
-      method: 'GET',
-    })
-
-    const payloadRequest = await createPayloadRequest({ config, request })
-    const response = await customEndpointHandler(payloadRequest)
-    expect(response.status).toBe(200)
-
-    const data = await response.json()
-    expect(data).toMatchObject({
-      message: 'Hello from custom endpoint',
-    })
-  })
-
-  test('can create post with custom text field added by plugin', async () => {
-    const post = await payload.create({
-      collection: 'posts',
-      data: {
-        addedByPlugin: 'added by plugin',
-      },
-    })
-    expect(post.addedByPlugin).toBe('added by plugin')
-  })
-
-  test('plugin creates and seeds plugin-collection', async () => {
-    expect(payload.collections['plugin-collection']).toBeDefined()
-
-    const { docs } = await payload.find({ collection: 'plugin-collection' })
-
-    expect(docs).toHaveLength(1)
-  })
+test('disabled plugin leaves navigation untouched', () => {
+  const config = { admin: { components: { Nav: 'fixture#Original' } } } as Config
+  expect(advancedSidebarPlugin({ enabled: false })(config).admin?.components?.Nav).toBe(
+    'fixture#Original',
+  )
 })

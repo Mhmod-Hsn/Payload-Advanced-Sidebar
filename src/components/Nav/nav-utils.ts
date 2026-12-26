@@ -1,27 +1,19 @@
-import type { EntityType, NavGroupType } from "@payloadcms/ui/shared";
-import type { StaticLabel } from "payload";
+import type { NavGroupType } from '@payloadcms/ui/shared'
+import type { StaticLabel } from 'payload'
 
-type IEntityType = {
-    label: StaticLabel;
-    slug: string;
-    type: EntityType;
-};
+export type SidebarGroup = {
+  entities: SidebarEntity[]
+  label: string
+}
 
-export const getActiveGroup = (pathname: string, adminRoute: string) =>
-    pathname
-        .replace(adminRoute, "")
-        .replace("/collections", "")
-        .replace("/globals", "")
-        .split("/")[1];
+type SidebarEntity =
+  | {
+      label: StaticLabel
+      path: string
+      slug: string
+      type: 'custom'
+    }
+  | ({ path?: never } & NavGroupType['entities'][number])
 
-export const getSortedGroups = (groups: NavGroupType[]) =>
-    groups.sort((a, b) =>
-        a.label === "Settings" ? 1 : b.label === "Settings" ? -1 : 0
-    );
-
-export const getFilteredEntities = (
-    entities: IEntityType[],
-    groupSlug: string
-) => {
-    return entities.filter((el) => el.slug !== groupSlug);
-};
+export const getSortedGroups = (groups: SidebarGroup[]) =>
+  [...groups].sort((a, b) => (a.label === 'Settings' ? 1 : b.label === 'Settings' ? -1 : 0))
