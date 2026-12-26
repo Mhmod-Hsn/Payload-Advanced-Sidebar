@@ -13,13 +13,24 @@ export const seed = async (payload: Payload) => {
     },
   })
 
+  const ensureHierarchyItem = async (collection: 'folders' | 'tags', title: string) => {
+    const existing = await payload.findOne({
+      collection,
+      overrideAccess: true,
+      where: { title: { equals: title } },
+    })
+    return existing ?? payload.create({ collection, data: { title }, overrideAccess: true })
+  }
+  const folder = await ensureHierarchyItem('folders', 'Editorial')
+  const tag = await ensureHierarchyItem('tags', 'Featured')
+
   if (!totalDocs) {
     await payload.create({ collection: 'users', data: devUser, overrideAccess: true })
 
     // Seed dummy data for sidebar groups
     await payload.create({
       collection: 'posts',
-      data: { title: 'Welcome to Payload' },
+      data: { _h_folders: folder.id, _h_tags: [tag.id], title: 'Welcome to Payload' },
       overrideAccess: true,
     })
     await payload.create({

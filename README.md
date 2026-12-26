@@ -108,6 +108,8 @@ To develop or contribute to this plugin:
 3. Run `PAYLOAD_MEMORY_DB=1 pnpm dev` to start the development server
 4. Edit the files in the `src` directory
 
+The demo includes native Collections, Folders and Tags tabs. Posts use Payload’s folder and tag fields. Payload hides the tab bar when Collections is the only enabled tab.
+
 In the demo, open the account menu and choose **Settings** to switch between Payload Default and Light Cream or change density between Comfortable and Compact. Use **Theme** for light and dark mode. The demo uses `@zubricks/payload-admin-ui-themes` as a development dependency. The sidebar reads the host admin’s CSS variables directly.
 
 ## License

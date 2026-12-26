@@ -2,7 +2,7 @@ import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import path from 'path'
-import { buildConfig } from 'payload'
+import { buildConfig, createFolderField, createTagField } from 'payload'
 import { payloadAdminUIThemes } from 'payload-admin-ui-themes'
 import { lightCreamTheme } from 'payload-admin-ui-themes/themes/light-cream'
 import { advancedSidebarPlugin } from 'payload-advanced-sidebar'
@@ -50,7 +50,23 @@ const buildConfigWithMemoryDB = async () => {
       {
         slug: 'posts',
         admin: { group: 'Content' },
-        fields: [{ name: 'title', type: 'text' }],
+        fields: [
+          { name: 'title', type: 'text' },
+          createFolderField({ relationTo: 'folders' }),
+          createTagField({ relationTo: 'tags' }),
+        ],
+      },
+      {
+        slug: 'folders',
+        admin: { group: false, useAsTitle: 'title' },
+        fields: [{ name: 'title', type: 'text', required: true }],
+        folders: true,
+      },
+      {
+        slug: 'tags',
+        admin: { group: false, useAsTitle: 'title' },
+        fields: [{ name: 'title', type: 'text', required: true }],
+        tags: true,
       },
       {
         slug: 'media',

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+// The demo shares one account and its saved sidebar tab across browser contexts.
+test.describe.configure({ mode: 'default' })
 test('renders the custom sidebar inside the Payload admin', async ({ page }) => {
   await page.goto('/admin')
   const nav = page.locator('.nav__wrap')
@@ -67,4 +69,26 @@ test('adapts to live theme and density changes without closing groups', async ({
   await page.reload()
   await expect(root).toHaveAttribute('data-density', 'compact')
   await expect(root).toHaveAttribute('data-admin-theme', 'payload')
+})
+
+test('switches between native hierarchy tabs and restores the saved selection', async ({
+  page,
+}) => {
+  await page.goto('/admin')
+  const nav = page.locator('.nav__wrap')
+  const folders = nav.getByRole('tab', { name: 'Folders' })
+  const tags = nav.getByRole('tab', { name: 'Tags' })
+  const collections = nav.getByRole('tab', { name: 'Collections' })
+  try {
+    await folders.click()
+    await expect(nav.getByText('Editorial', { exact: true })).toBeVisible()
+    await tags.click()
+    await expect(nav.getByText('Featured', { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(tags).toHaveAttribute('aria-selected', 'true')
+    await expect(nav.getByText('Featured', { exact: true })).toBeVisible()
+  } finally {
+    await collections.click()
+  }
+  await expect(nav.getByRole('link', { name: 'Home' })).toBeVisible()
 })
